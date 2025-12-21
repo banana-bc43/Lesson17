@@ -35,9 +35,11 @@ def place_food():
             food = (x, y)
             break
 
-
 def update():
     global dx, dy, last_move_time, game_over
+
+    if game_over:
+        return  # ゲームオーバー時は更新を停止
 
     # 方向転換（逆走は不可にしている）
     if pyxel.btnp(pyxel.KEY_LEFT) and dx != 1:
@@ -59,13 +61,8 @@ def update():
 
     # 新しい頭の位置
     head_x, head_y = snake[0]
-    new_x = head_x + dx
-    new_y = head_y + dy
-
-    # 壁にぶつかったらゲームオーバー
-    if new_x < 0 or new_x >= GRID_W or new_y < 0 or new_y >= GRID_H:
-        game_over = True
-        return
+    new_x = (head_x + dx) % GRID_W  # 壁を通り抜ける
+    new_y = (head_y + dy) % GRID_H  # 壁を通り抜ける
 
     # 自分の体にぶつかったらゲームオーバー
     if (new_x, new_y) in snake:
@@ -83,20 +80,27 @@ def update():
         # 何も食べていないので、しっぽを削除して長さを保つ
         snake.pop()
 
-
 def draw():
     pyxel.cls(0)
 
-    # エサの描画
-    fx, fy = food
-    pyxel.rect(fx * CELL, fy * CELL, CELL, CELL, 8)
+    if game_over:
+        pyxel.text(W // 2 - 40, H // 2, "Game_ober", 8)
+    else:
+        # エサの描画
+        fx, fy = food
+        pyxel.rect(fx * CELL, fy * CELL, CELL, CELL, 13)
 
-    # スネークの描画
-    for i, (x, y) in enumerate(snake):
-        color = 11 if i == 0 else 7  # 頭だけ色を変える
-        pyxel.rect(x * CELL, y * CELL, CELL, CELL, color)
+        # スネークの描画
+        for i, (x, y) in enumerate(snake):
+            if i == 0 or i == len(snake) - 1:
+                color = 12  # 一番前と一番後ろを青にする
+            else:
+                color = 7  # それ以外は白
+            pyxel.rect(x * CELL, y * CELL, CELL, CELL, color)
 
+        # スネークの長さを表示
+        pyxel.text(5, 5, f"length: {len(snake)} cars", 7)
 
 # ゲーム開始
-pyxel.init(W, H, title="Snake Sample")
+pyxel.init(W, H, title="Train Snake")
 pyxel.run(update, draw)
